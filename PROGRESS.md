@@ -38,4 +38,7 @@
   - Integrated `jacoco-maven-plugin:0.8.12` with report generation bound to fast unit testing (`test` phase).
   - Separated Unit tests (`*Test.java`) and Testcontainers Integration tests (`*IT.java`).
   - Line coverage increased from 33.43% to 62.77% (+29.34%), branch coverage from 35.53% to 42.80% (+7.27%).
+- [x] **YAGNI / Dead Code Cleanup**
+  - Audited `src/main/java` for unused classes and removed unused `ReservationStatus` sealed interface along with `ReservationStatusTest`.
+  - Updated `README.md` to remove outdated Sealed Classes documentation and keep docs aligned with the codebase.
 

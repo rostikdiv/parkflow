@@ -86,7 +86,7 @@ graph TD
 
 | Layer | Technology |
 |---|---|
-| **Language** | Java 21 (Virtual Threads, Sealed Classes, Record Patterns) |
+| **Language** | Java 21 (Virtual Threads, Records) |
 | **Framework** | Spring Boot 3.4 |
 | **GraphQL** | Spring GraphQL (Query + WebSocket Subscription) |
 | **Database** | PostgreSQL 16 + Spring Data JPA + Flyway migrations |
@@ -149,39 +149,11 @@ Client sends Idempotency-Key (UUIDv4) header
 
 Redis is the fast path; Postgres is the safety net. Both layers are intentional — Redis `SETNX` stops races before the DB transaction even starts; the DB constraint is the durable guarantee if Redis is unavailable or TTL misfires.
 
-### 3. Domain Status Modeling with Sealed Classes + JPA Limitation
-Reservation statuses modeled as a `sealed interface` — the compiler enforces exhaustive handling of every state transition, eliminating entire classes of runtime bugs.
-
-> **Conscious limitation:** JPA doesn't map sealed hierarchies directly. The DB stores a plain `VARCHAR` enum column; sealed types are reconstructed in the domain layer via an exhaustive `switch` mapper. This is a deliberate architectural choice ("DB stores the fact, domain models the behavior"), not a workaround.
-
-```java
-public sealed interface ReservationStatus {
-    record Pending(Instant createdAt)                        implements ReservationStatus {}
-    record Confirmed(Instant confirmedAt, String paymentRef) implements ReservationStatus {}
-    record Active(Instant checkedInAt)                       implements ReservationStatus {}
-    record Completed(Instant completedAt)                    implements ReservationStatus {}
-    record Expired(String reason)                            implements ReservationStatus {}
-    record Cancelled(String cancelledBy, Instant at)         implements ReservationStatus {}
-}
-
-// No `default` branch — compiler guarantees all states are handled
-static ReservationStatus onPaymentSuccess(ReservationStatus s, String ref) {
-    return switch (s) {
-        case Pending p   -> new Confirmed(Instant.now(), ref);
-        case Confirmed c -> throw new IllegalStateException("already confirmed");
-        case Active a    -> throw new IllegalStateException("already active");
-        case Completed c -> throw new IllegalStateException("finished");
-        case Expired e   -> throw new IllegalStateException("expired");
-        case Cancelled c -> throw new IllegalStateException("cancelled");
-    };
-}
-```
-
-### 4. CQRS-lite: Right Tool for Each Operation
+### 3. CQRS-lite: Right Tool for Each Operation
 - **REST** for commands (write path): `POST /api/v1/reservations`, `DELETE`, mutations — simple, cacheable, predictable HTTP semantics.
 - **GraphQL** for queries and real-time (read path): `Query { parkingLot { spots { availability } } }` returns exactly the fields the UI needs. `Subscription { spotStatusChanged(lotId) }` streams live sensor updates over WebSocket without polling.
 
-### 5. Graceful Degradation under Infrastructure Failures
+### 4. Graceful Degradation under Infrastructure Failures
 | Failure | System Behavior |
 |---|---|
 | RabbitMQ down | REST bookings still succeed; payment processing pauses and resumes on reconnect |
@@ -189,7 +161,7 @@ static ReservationStatus onPaymentSuccess(ReservationStatus s, String ref) {
 | Payment gateway errors | Resilience4j Retry (exponential backoff) → Circuit Breaker (auto-opens at 50% failure rate) → `Reservation.EXPIRED` + spot released |
 | Sensor emulator silent | `ReconciliationService` detects `SENSOR_SILENT` anomaly after configurable timeout → spot marked `UNKNOWN` |
 
-### 6. Virtual Threads + RabbitMQ: The Non-Obvious Configuration
+### 5. Virtual Threads + RabbitMQ: The Non-Obvious Configuration
 `spring.threads.virtual.enabled=true` enables Virtual Threads for the web container (Tomcat) — but **not** for RabbitMQ listeners. The `@RabbitListener` container has its own thread pool, completely separate from the web layer. Without explicit configuration, message consumers run on platform threads and pin under blocking I/O, defeating the purpose.
 
 Fix: explicitly wire a Virtual Thread executor into `SimpleRabbitListenerContainerFactory`:
@@ -201,7 +173,7 @@ factory.setTaskExecutor(Executors.newVirtualThreadPerTaskExecutor());
 
 This matters for payment workers and sensor-ingestion consumers that do JDBC and HTTP calls — both blocking operations that benefit from virtual thread scheduling.
 
-### 7. Rate Limiter on Public Search and Auth Endpoints
+### 6. Rate Limiter on Public Search and Auth Endpoints
 The bbox-based parking lot search (`GET /api/v1/parking-lots?bbox=minLng,minLat,maxLng,maxLat`) is the highest-traffic public endpoint — no auth required, called on every map pan. The auth endpoint is the most abuse-prone. Both are protected by a shared Resilience4j `RateLimiter` instance named `authService`:
 
 ```yaml
@@ -215,7 +187,7 @@ resilience4j.ratelimiter:
 
 Exceeding the limit returns `429 Too Many Requests`.
 
-### 8. Sensor Reconciliation
+### 7. Sensor Reconciliation
 A `@Scheduled` job (every 2–5 min) compares sensor events against active reservations and detects anomalies using pure deterministic business rules on time windows:
 
 | Anomaly Type | Condition |
@@ -224,7 +196,7 @@ A `@Scheduled` job (every 2–5 min) compares sensor events against active reser
 | `RESERVED_BUT_EMPTY_TOO_LONG` | Active booking, sensor FREE for >15 min (no-show) |
 | `SENSOR_SILENT` | No sensor events for configurable period |
 
-### 9. Reservation Audit Log (JSONB, Append-Only)
+### 8. Reservation Audit Log (JSONB, Append-Only)
 Every status transition is recorded in `reservation_audit` — an append-only table with a `JSONB metadata` column for flexible context:
 
 ```sql
