@@ -2,6 +2,7 @@ package com.parkflow.inventory.api;
 
 import com.parkflow.TestcontainersConfiguration;
 import com.parkflow.inventory.application.AnomalyService;
+import com.parkflow.reservation.application.ReconciliationService;
 import com.parkflow.security.domain.AppUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -33,14 +34,16 @@ class AdminAnomalyControllerSecurityIT {
     @MockitoBean
     private AnomalyService anomalyService;
 
+    // Prevent the @Scheduled reconciliation job from concurrently invoking the mocked AnomalyService during stubbing
+    @MockitoBean
+    private ReconciliationService reconciliationService;
+
     @Test
     void shouldDenyAccessIfNoRoleAdmin() throws Exception {
         // Setup User without ADMIN role
         AppUser testUser = new AppUser(UUID.randomUUID(), "user@example.com", "pass", "User", "123", "USER");
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(testUser, null, testUser.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
-
-        when(anomalyService.getAnomalies(false)).thenReturn(List.of());
 
         mockMvc.perform(get("/api/admin/v1/anomalies"))
                 .andExpect(status().isForbidden());
@@ -53,7 +56,7 @@ class AdminAnomalyControllerSecurityIT {
         UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(adminUser, null, adminUser.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
-        when(anomalyService.getAnomalies(false)).thenReturn(List.of());
+        doReturn(List.of()).when(anomalyService).getAnomalies(false);
 
         mockMvc.perform(get("/api/admin/v1/anomalies"))
                 .andExpect(status().isOk());
