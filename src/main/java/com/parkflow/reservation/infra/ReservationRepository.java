@@ -4,6 +4,7 @@ import com.parkflow.reservation.domain.Reservation;
 import com.parkflow.reservation.domain.enums.ReservationStatusType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,23 +15,23 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Optional<Reservation> findById(UUID id);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Optional<Reservation> findByIdempotencyKey(String idempotencyKey);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Page<Reservation> findByUserIdAndStatus(UUID userId, ReservationStatusType status, Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Page<Reservation> findByUserId(UUID userId, Pageable pageable);
 
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Page<Reservation> findByStatus(ReservationStatusType status, Pageable pageable);
 
     @Override
-    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
+    @EntityGraph(attributePaths = {"spot", "spot.parkingLot", "user"})
     Page<Reservation> findAll(Pageable pageable);
 
     @Query("SELECT r FROM Reservation r WHERE r.spot.id = :spotId " +

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -24,7 +25,7 @@ import static org.awaitility.Awaitility.await;
 @SpringBootTest
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
-@org.springframework.test.context.TestPropertySource(properties = {
+@TestPropertySource(properties = {
     "spring.rabbitmq.listener.simple.auto-startup=true",
     "spring.rabbitmq.listener.direct.auto-startup=true"
 })

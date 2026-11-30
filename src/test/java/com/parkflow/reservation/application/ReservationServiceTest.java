@@ -27,7 +27,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -98,7 +100,7 @@ class ReservationServiceTest {
 
         spot = new Spot("A-10", SpotType.STANDARD, 10.0, 15.0);
         try {
-            java.lang.reflect.Field idField = Spot.class.getDeclaredField("id");
+            Field idField = Spot.class.getDeclaredField("id");
             idField.setAccessible(true);
             idField.set(spot, spotId);
         } catch (Exception e) {
@@ -120,7 +122,7 @@ class ReservationServiceTest {
         when(spotRepository.findById(spotId)).thenReturn(Optional.of(spot));
         when(reservationRepository.save(any(Reservation.class))).thenAnswer(i -> i.getArgument(0));
 
-        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.initSynchronization();
         try {
             ReservationResponse response = reservationService.createReservation(userId, idempotencyKey, request);
 
@@ -133,7 +135,7 @@ class ReservationServiceTest {
             verify(auditRepository).save(any());
             verify(applicationEventPublisher).publishEvent(any(Object.class));
         } finally {
-            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.clearSynchronization();
         }
     }
 

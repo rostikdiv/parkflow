@@ -3,6 +3,7 @@ package com.parkflow.payment.application;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -21,7 +22,7 @@ public class PaymentGatewayClient {
     private static final String GATEWAY_URL = "http://localhost:8080/api/internal/mock-gateway/pay";
 
     public PaymentGatewayClient(ObjectMapper objectMapper, 
-                                @org.springframework.beans.factory.annotation.Value("${internal.api.key:default-internal-key-change-me}") String internalApiKey) {
+                                @Value("${internal.api.key:default-internal-key-change-me}") String internalApiKey) {
         this.objectMapper = objectMapper;
         this.internalApiKey = internalApiKey;
         this.httpClient = HttpClient.newBuilder()

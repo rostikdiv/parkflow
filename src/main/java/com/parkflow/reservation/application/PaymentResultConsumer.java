@@ -7,14 +7,17 @@ import com.parkflow.reservation.infra.ReservationAuditRepository;
 import com.parkflow.reservation.infra.ReservationRepository;
 import com.parkflow.shared.domain.events.NotificationCommand;
 import com.parkflow.shared.domain.events.PaymentResult;
+import com.parkflow.shared.domain.events.ReservationChangedEvent;
 import com.parkflow.shared.infra.RabbitMQConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -25,12 +28,12 @@ public class PaymentResultConsumer {
     private final ReservationRepository reservationRepository;
     private final ReservationAuditRepository auditRepository;
     private final RabbitTemplate rabbitTemplate;
-    private final org.springframework.context.ApplicationEventPublisher applicationEventPublisher;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public PaymentResultConsumer(ReservationRepository reservationRepository,
                                  ReservationAuditRepository auditRepository,
                                  RabbitTemplate rabbitTemplate,
-                                 org.springframework.context.ApplicationEventPublisher applicationEventPublisher) {
+                                 ApplicationEventPublisher applicationEventPublisher) {
         this.reservationRepository = reservationRepository;
         this.auditRepository = auditRepository;
         this.rabbitTemplate = rabbitTemplate;
@@ -49,7 +52,7 @@ public class PaymentResultConsumer {
         ReservationStatusType toStatus = result.success() ? ReservationStatusType.CONFIRMED : ReservationStatusType.EXPIRED;
 
         reservation.setStatus(toStatus);
-        reservation.setUpdatedAt(java.time.Instant.now());
+        reservation.setUpdatedAt(Instant.now());
 
         ReservationAudit audit = new ReservationAudit(
                 UUID.randomUUID(),
@@ -62,7 +65,7 @@ public class PaymentResultConsumer {
         auditRepository.save(audit);
 
         applicationEventPublisher.publishEvent(
-            new com.parkflow.shared.domain.events.ReservationChangedEvent(reservation.getId(), reservation.getSpot().getId())
+            new ReservationChangedEvent(reservation.getId(), reservation.getSpot().getId())
         );
 
         if (result.success()) {

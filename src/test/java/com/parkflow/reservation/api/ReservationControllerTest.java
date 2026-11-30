@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.parkflow.reservation.api.dto.ReservationRequest;
 import com.parkflow.reservation.api.dto.ReservationResponse;
 import com.parkflow.reservation.application.ReservationService;
+import com.parkflow.security.domain.AppUser;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,9 +49,9 @@ class ReservationControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void setupSecurity() {
-        com.parkflow.security.domain.AppUser testUser = new com.parkflow.security.domain.AppUser(
+        AppUser testUser = new AppUser(
                 UUID.fromString("11111111-1111-1111-1111-111111111111"), 
                 "test@test.com", "pass", "Test", "123", "USER");
         UsernamePasswordAuthenticationToken auth = 

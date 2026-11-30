@@ -10,9 +10,11 @@ import com.parkflow.reservation.domain.Reservation;
 import com.parkflow.reservation.infra.ReservationRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,12 +34,12 @@ public class ReconciliationService {
     private final SpotRepository spotRepository;
     private final ReservationRepository reservationRepository;
     private final AnomalyService anomalyService;
-    private final org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+    private final TransactionTemplate transactionTemplate;
 
     public ReconciliationService(SpotRepository spotRepository,
                                  ReservationRepository reservationRepository,
                                  AnomalyService anomalyService,
-                                 org.springframework.transaction.support.TransactionTemplate transactionTemplate) {
+                                 TransactionTemplate transactionTemplate) {
         this.spotRepository = spotRepository;
         this.reservationRepository = reservationRepository;
         this.anomalyService = anomalyService;
@@ -60,7 +62,7 @@ public class ReconciliationService {
                     }
                     return null;
                 });
-            } catch (org.springframework.dao.OptimisticLockingFailureException e) {
+            } catch (OptimisticLockingFailureException e) {
                 log.debug("Concurrent update for spot {}. Will retry next cycle.", spot.getId());
             } catch (Exception e) {
                 log.error("Error processing spot {}", spot.getId(), e);

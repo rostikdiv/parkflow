@@ -21,11 +21,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.parkflow.shared.domain.events.ReservationChangedEvent;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -61,7 +64,7 @@ public class ReservationService {
 
     @Transactional
     public ReservationResponse createReservation(UUID userId, String idempotencyKey, ReservationRequest request) {
-        if (request.from().isBefore(java.time.Instant.now().minusSeconds(60))) {
+        if (request.from().isBefore(Instant.now().minusSeconds(60))) {
             throw new IllegalArgumentException("Cannot book in the past");
         }
 
@@ -128,8 +131,8 @@ public class ReservationService {
         auditRepository.save(audit);
 
         PaymentCommand paymentCommand = new PaymentCommand(reservation.getId(), totalPrice, userId);
-        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-            new org.springframework.transaction.support.TransactionSynchronization() {
+        TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
                     rabbitTemplate.convertAndSend(RabbitMQConfig.EXCHANGE_PAYMENT, "payment.command", paymentCommand);
@@ -160,7 +163,7 @@ public class ReservationService {
 
         ReservationStatusType fromStatus = reservation.getStatus();
         reservation.setStatus(ReservationStatusType.CANCELLED);
-        reservation.setUpdatedAt(java.time.Instant.now());
+        reservation.setUpdatedAt(Instant.now());
 
         ReservationAudit audit = new ReservationAudit(
                 UUID.randomUUID(),

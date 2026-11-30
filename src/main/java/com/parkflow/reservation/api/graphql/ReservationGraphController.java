@@ -4,6 +4,8 @@ import com.parkflow.reservation.api.dto.ReservationResponse;
 import com.parkflow.reservation.application.ReservationService;
 import com.parkflow.reservation.domain.enums.ReservationStatusType;
 import com.parkflow.security.domain.AppUser;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.graphql.data.method.annotation.Argument;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +23,7 @@ public class ReservationGraphController {
     }
 
     @QueryMapping
-    public org.springframework.data.domain.Page<ReservationResponse> myReservations(
+    public Page<ReservationResponse> myReservations(
             @AuthenticationPrincipal AppUser currentUser,
             @Argument String status,
             @Argument Integer page,
@@ -29,6 +31,6 @@ public class ReservationGraphController {
         ReservationStatusType statusType = status != null ? ReservationStatusType.valueOf(status) : null;
         int p = page != null ? page : 0;
         int s = size != null ? size : 10;
-        return reservationService.getMyReservations(currentUser.getId(), statusType, org.springframework.data.domain.PageRequest.of(p, s));
+        return reservationService.getMyReservations(currentUser.getId(), statusType, PageRequest.of(p, s));
     }
 }

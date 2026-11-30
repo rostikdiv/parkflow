@@ -13,7 +13,11 @@ import com.parkflow.inventory.domain.enums.PhysicalStatus;
 import com.parkflow.reservation.infra.ReservationRepository;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -59,11 +63,11 @@ public class SpotService {
      * Batch retrieves spots for multiple parking lots in 1 SQL query.
      * Prevents GraphQL N+1 problem when resolving spots across a list of parking lots.
      */
-    public java.util.Map<UUID, List<SpotResponse>> getByParkingLotIds(java.util.Collection<UUID> parkingLotIds) {
+    public Map<UUID, List<SpotResponse>> getByParkingLotIds(Collection<UUID> parkingLotIds) {
         List<Spot> spots = spotRepository.findByParkingLotIdIn(parkingLotIds);
-        java.util.Map<UUID, List<SpotResponse>> result = new java.util.HashMap<>();
+        Map<UUID, List<SpotResponse>> result = new HashMap<>();
         for (UUID lotId : parkingLotIds) {
-            result.put(lotId, new java.util.ArrayList<>());
+            result.put(lotId, new ArrayList<>());
         }
         for (Spot spot : spots) {
             List<SpotResponse> list = result.get(spot.getParkingLot().getId());

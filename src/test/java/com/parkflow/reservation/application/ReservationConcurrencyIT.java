@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,7 +76,7 @@ class ReservationConcurrencyIT {
         AtomicInteger successes = new AtomicInteger(0);
         AtomicInteger failures = new AtomicInteger(0);
 
-        long offsetDays = java.util.concurrent.ThreadLocalRandom.current().nextLong(500, 10000);
+        long offsetDays = ThreadLocalRandom.current().nextLong(500, 10000);
         Instant from = Instant.now().plus(offsetDays, ChronoUnit.DAYS);
         Instant to = from.plus(2, ChronoUnit.HOURS);
         String runId = UUID.randomUUID().toString().substring(0, 8);

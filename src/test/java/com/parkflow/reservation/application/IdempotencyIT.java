@@ -16,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -61,7 +62,7 @@ class IdempotencyIT {
 
     @Test
     void testIdempotentRequests() {
-        long offsetDays = java.util.concurrent.ThreadLocalRandom.current().nextLong(20000, 50000);
+        long offsetDays = ThreadLocalRandom.current().nextLong(20000, 50000);
         Instant from = Instant.now().plus(offsetDays, ChronoUnit.DAYS);
         Instant to = from.plus(1, ChronoUnit.HOURS);
         ReservationRequest req = new ReservationRequest(testSpot.getId(), from, to, "KA1234KA");

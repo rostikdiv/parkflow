@@ -2,11 +2,13 @@ package com.parkflow.inventory.api.graphql;
 
 import com.parkflow.inventory.api.dto.ParkingLotResponse;
 import com.parkflow.inventory.api.dto.SpotAvailability;
+import com.parkflow.inventory.api.dto.SpotResponse;
 import com.parkflow.inventory.application.ParkingLotService;
 import com.parkflow.inventory.application.SpotService;
 import com.parkflow.shared.domain.events.SpotStatusEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.graphql.data.method.annotation.Argument;
+import org.springframework.graphql.data.method.annotation.BatchMapping;
 import org.springframework.graphql.data.method.annotation.QueryMapping;
 import org.springframework.graphql.data.method.annotation.SubscriptionMapping;
 import org.springframework.stereotype.Controller;
@@ -14,6 +16,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -59,11 +62,12 @@ public class InventoryGraphController {
      * Resolves spots for all parking lots in the GraphQL query using a single SQL query,
      * completely eliminating the classic GraphQL N+1 problem.
      */
-    @org.springframework.graphql.data.method.annotation.BatchMapping(typeName = "ParkingLot", field = "spots")
-    public Map<ParkingLotResponse, List<com.parkflow.inventory.api.dto.SpotResponse>> spots(List<ParkingLotResponse> lots) {
+    @BatchMapping(typeName = "ParkingLot", field = "spots")
+    public Map<ParkingLotResponse, List<SpotResponse>> spots(List<ParkingLotResponse> lots) {
+        
         List<UUID> lotIds = lots.stream().map(ParkingLotResponse::id).toList();
-        Map<UUID, List<com.parkflow.inventory.api.dto.SpotResponse>> spotsByLot = spotService.getByParkingLotIds(lotIds);
-        Map<ParkingLotResponse, List<com.parkflow.inventory.api.dto.SpotResponse>> result = new java.util.HashMap<>();
+        Map<UUID, List<SpotResponse>> spotsByLot = spotService.getByParkingLotIds(lotIds);
+        Map<ParkingLotResponse, List<SpotResponse>> result = new HashMap<>();
         for (ParkingLotResponse lot : lots) {
             result.put(lot, spotsByLot.getOrDefault(lot.id(), List.of()));
         }
