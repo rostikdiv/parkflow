@@ -46,7 +46,9 @@ jobs:
         cache: maven
 
     - name: Run Tests (Unit & Integration)
-      run: ./mvnw clean verify -B
+      env:
+        DOCKER_API_VERSION: "1.44"
+      run: ./mvnw clean verify -B -Dapi.version=1.44
 
   build-frontend:
     needs: changes
